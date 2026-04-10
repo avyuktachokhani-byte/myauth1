@@ -1,0 +1,400 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>App Auth - Sign Up / Login</title>
+    <!-- Supabase Client Library -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+        .container {
+            background: white;
+            padding: 40px;
+            border-radius: 16px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            width: 100%;
+            max-width: 400px;
+        }
+        h1 {
+            text-align: center;
+            color: #333;
+            margin-bottom: 8px;
+            font-size: 28px;
+        }
+        .subtitle {
+            text-align: center;
+            color: #666;
+            margin-bottom: 30px;
+            font-size: 14px;
+        }
+        .form-group {
+            margin-bottom: 20px;
+        }
+        label {
+            display: block;
+            margin-bottom: 8px;
+            color: #555;
+            font-weight: 500;
+            font-size: 14px;
+        }
+        input, select {
+            width: 100%;
+            padding: 14px;
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            font-size: 16px;
+            transition: border-color 0.3s;
+        }
+        input:focus, select:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+        select {
+            cursor: pointer;
+            background: white;
+        }
+        .btn {
+            width: 100%;
+            padding: 16px;
+            border: none;
+            border-radius: 10px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+            margin-top: 10px;
+        }
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+        .btn-secondary {
+            background: #f0f0f0;
+            color: #555;
+        }
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(0,0,0,0.15);
+        }
+        .btn:active { transform: translateY(0); }
+        .error {
+            color: #e74c3c;
+            font-size: 13px;
+            margin-top: 5px;
+            display: none;
+            padding: 8px;
+            background: #fdeaea;
+            border-radius: 5px;
+        }
+        .success {
+            color: #27ae60;
+            font-size: 13px;
+            margin-top: 5px;
+            display: none;
+            padding: 8px;
+            background: #e8f8f0;
+            border-radius: 5px;
+        }
+        .divider {
+            text-align: center;
+            margin: 20px 0;
+            position: relative;
+        }
+        .divider::before {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 0;
+            right: 0;
+            height: 1px;
+            background: #e0e0e0;
+        }
+        .divider span {
+            background: white;
+            padding: 0 15px;
+            position: relative;
+            color: #999;
+            font-size: 13px;
+        }
+        .loading {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid #f3f3f3;
+            border-top: 3px solid #667eea;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin-left: 10px;
+            vertical-align: middle;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        @media (max-width: 480px) {
+            .container { padding: 30px 20px; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1 id="title">Create Account</h1>
+        <p class="subtitle" id="subtitle">Sign up to get started</p>
+        
+        <form id="authForm">
+            <div class="form-group">
+                <label for="username" id="labelUsername">Username</label>
+                <input type="text" id="username" placeholder="Enter your username" required>
+                <div class="error" id="usernameError"></div>
+            </div>
+            <div class="form-group">
+                <label for="password" id="labelPassword">Password</label>
+                <input type="password" id="password" placeholder="Enter your password" required minlength="6">
+                <div class="error" id="passwordError"></div>
+            </div>
+            <div class="form-group" id="languageGroup">
+                <label for="language" id="labelLanguage">Language</label>
+                <select id="language">
+                    <option value="en">English</option>
+                    <option value="es">Español</option>
+                    <option value="fr">Français</option>
+                    <option value="de">Deutsch</option>
+                    <option value="it">Italiano</option>
+                    <option value="pt">Português</option>
+                    <option value="ru">Русский</option>
+                    <option value="zh">中文</option>
+                    <option value="ja">日本語</option>
+                    <option value="ko">한국어</option>
+                    <option value="ar">العربية</option>
+                    <option value="hi">हिन्दी</option>
+                </select>
+            </div>
+            <button type="submit" class="btn btn-primary" id="btnSubmit">
+                <span id="btnText">Sign Up</span>
+            </button>
+            <div class="success" id="successMessage"></div>
+        </form>
+
+        <div class="divider"><span id="dividerText">OR</span></div>
+        <button class="btn btn-secondary" id="btnToggle" onclick="toggleMode()">
+            <span id="toggleText">Already have an account? Login</span>
+        </button>
+    </div>
+
+    <script>
+        // ==========================================
+        // SUPABASE CONFIGURATION - UPDATE THESE VALUES
+        // ==========================================
+        // Replace with your Supabase project URL and anon key
+        const SUPABASE_URL = 'https://qrnhockxevetycndclht.supabase.co';
+        const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InFybmhvY2t4ZXZldHljbmRjbGh0Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzU1NTUzNTIsImV4cCI6MjA5MTEzMTM1Mn0.QfAbFQPd1XkbzrYiueFvxf09WpolwQxVnquXPa5jPgk';
+        
+        // Initialize Supabase client
+        const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+        let currentMode = 'signup';
+
+        // Translations for 12 languages
+        const t = {
+            en: { titleSignup:"Create Account", titleLogin:"Welcome Back", subtitleSignup:"Sign up to get started", subtitleLogin:"Login to continue", username:"Username", password:"Password", language:"Language", signup:"Sign Up", login:"Login", usernamePlaceholder:"Enter your username", passwordPlaceholder:"Enter your password", errorUsername:"Please enter a username", errorPassword:"Password must be at least 6 characters", successSignup:"Account created successfully!", successLogin:"Login successful!", usernameTaken:"Username already exists", invalidCredentials:"Invalid username or password", or:"OR", toggleToLogin:"Already have an account? Login", toggleToSignup:"Don't have an account? Sign Up", networkError:"Network error. Please try again." },
+            es: { titleSignup:"Crear Cuenta", titleLogin:"Bienvenido", subtitleSignup:"Regístrate para comenzar", subtitleLogin:"Inicia sesión para continuar", username:"Nombre de usuario", password:"Contraseña", language:"Idioma", signup:"Registrarse", login:"Iniciar sesión", usernamePlaceholder:"Ingresa tu nombre de usuario", passwordPlaceholder:"Ingresa tu contraseña", errorUsername:"Por favor ingresa un nombre de usuario", errorPassword:"La contraseña debe tener al menos 6 caracteres", successSignup:"¡Cuenta creada exitosamente!", successLogin:"¡Inicio de sesión exitoso!", usernameTaken:"El nombre de usuario ya existe", invalidCredentials:"Nombre de usuario o contraseña incorrectos", or:"O", toggleToLogin:"¿Ya tienes cuenta? Inicia sesión", toggleToSignup:"¿No tienes cuenta? Regístrate", networkError:"Error de red. Por favor intenta de nuevo." },
+            fr: { titleSignup:"Créer un Compte", titleLogin:"Bon Retour", subtitleSignup:"Inscrivez-vous pour commencer", subtitleLogin:"Connectez-vous pour continuer", username:"Nom d'utilisateur", password:"Mot de passe", language:"Langue", signup:"S'inscrire", login:"Se connecter", usernamePlaceholder:"Entrez votre nom d'utilisateur", passwordPlaceholder:"Entrez votre mot de passe", errorUsername:"Veuillez entrer un nom d'utilisateur", errorPassword:"Le mot de passe doit contenir au moins 6 caractères", successSignup:"Compte créé avec succès !", successLogin:"Connexion réussie !", usernameTaken:"Ce nom d'utilisateur existe déjà", invalidCredentials:"Nom d'utilisateur ou mot de passe incorrect", or:"OU", toggleToLogin:"Déjà un compte ? Connectez-vous", toggleToSignup:"Pas de compte ? Inscrivez-vous", networkError:"Erreur réseau. Veuillez réessayer." },
+            de: { titleSignup:"Konto erstellen", titleLogin:"Willkommen zurück", subtitleSignup:"Melden Sie sich an, um zu beginnen", subtitleLogin:"Anmelden um fortzufahren", username:"Benutzername", password:"Passwort", language:"Sprache", signup:"Registrieren", login:"Anmelden", usernamePlaceholder:"Geben Sie Ihren Benutzernamen ein", passwordPlaceholder:"Geben Sie Ihr Passwort ein", errorUsername:"Bitte geben Sie einen Benutzernamen ein", errorPassword:"Das Passwort muss mindestens 6 Zeichen lang sein", successSignup:"Konto erfolgreich erstellt!", successLogin:"Anmeldung erfolgreich!", usernameTaken:"Benutzername bereits vergeben", invalidCredentials:"Benutzername oder Passwort falsch", or:"ODER", toggleToLogin:"Bereits Konto? Anmelden", toggleToSignup:"Kein Konto? Registrieren", networkError:"Netzwerkfehler. Bitte versuchen Sie es erneut." },
+            it: { titleSignup:"Crea Account", titleLogin:"Bentornato", subtitleSignup:"Iscriviti per iniziare", subtitleLogin:"Accedi per continuare", username:"Nome utente", password:"Password", language:"Lingua", signup:"Registrati", login:"Accedi", usernamePlaceholder:"Inserisci il tuo nome utente", passwordPlaceholder:"Inserisci la tua password", errorUsername:"Per favore inserisci un nome utente", errorPassword:"La password deve contenere almeno 6 caratteri", successSignup:"Account creato con successo!", successLogin:"Accesso effettuato!", usernameTaken:"Nome utente già esistente", invalidCredentials:"Nome utente o password non validi", or:"OPPURE", toggleToLogin:"Hai già un account? Accedi", toggleToSignup:"Non hai un account? Registrati", networkError:"Errore di rete. Riprova." },
+            pt: { titleSignup:"Criar Conta", titleLogin:"Bem-vindo", subtitleSignup:"Inscreva-se para começar", subtitleLogin:"Entre para continuar", username:"Nome de usuário", password:"Senha", language:"Idioma", signup:"Cadastrar", login:"Entrar", usernamePlaceholder:"Digite seu nome de usuário", passwordPlaceholder:"Digite sua senha", errorUsername:"Por favor digite um nome de usuário", errorPassword:"A senha deve ter pelo menos 6 caracteres", successSignup:"Conta criada com sucesso!", successLogin:"Login realizado com sucesso!", usernameTaken:"Nome de usuário já existe", invalidCredentials:"Nome de usuário ou senha incorretos", or:"OU", toggleToLogin:"Já tem conta? Entre", toggleToSignup:"Não tem conta? Cadastre-se", networkError:"Erro de rede. Tente novamente." },
+            ru: { titleSignup:"Создать аккаунт", titleLogin:"С возвращением", subtitleSignup:"Зарегистрируйтесь, чтобы начать", subtitleLogin:"Войдите, чтобы продолжить", username:"Имя пользователя", password:"Пароль", language:"Язык", signup:"Зарегистрироваться", login:"Войти", usernamePlaceholder:"Введите имя пользователя", passwordPlaceholder:"Введите пароль", errorUsername:"Пожалуйста, введите имя пользователя", errorPassword:"Пароль должен содержать минимум 6 символов", successSignup:"Аккаунт успешно создан!", successLogin:"Вход выполнен успешно!", usernameTaken:"Имя пользователя уже существует", invalidCredentials:"Неверное имя пользователя или пароль", or:"ИЛИ", toggleToLogin:"Уже есть аккаунт? Войти", toggleToSignup:"Нет аккаунта? Зарегистрироваться", networkError:"Ошибка сети. Попробуйте снова." },
+            zh: { titleSignup:"创建账户", titleLogin:"欢迎回来", subtitleSignup:"注册开始使用", subtitleLogin:"登录以继续", username:"用户名", password:"密码", language:"语言", signup:"注册", login:"登录", usernamePlaceholder:"请输入用户名", passwordPlaceholder:"请输入密码", errorUsername:"请输入用户名", errorPassword:"密码至少需要6个字符", successSignup:"账户创建成功！", successLogin:"登录成功！", usernameTaken:"用户名已存在", invalidCredentials:"用户名或密码错误", or:"或", toggleToLogin:"已有账户？登录", toggleToSignup:"没有账户？注册", networkError:"网络错误。请重试。" },
+            ja: { titleSignup:"アカウント作成", titleLogin:"おかえりなさい", subtitleSignup:"始めるには登録してください", subtitleLogin:"続けるにはログインしてください", username:"ユーザー名", password:"パスワード", language:"言語", signup:"登録", login:"ログイン", usernamePlaceholder:"ユーザー名を入力", passwordPlaceholder:"パスワードを入力", errorUsername:"ユーザー名を入力してください", errorPassword:"パスワードは6文字以上必要です", successSignup:"アカウントが作成されました！", successLogin:"ログインしました！", usernameTaken:"このユーザー名は既に存在します", invalidCredentials:"ユーザー名またはパスワードが間違っています", or:"または", toggleToLogin:"アカウントをお持ちですか？ログイン", toggleToSignup:"アカウントをお持ちでないですか？登録", networkError:"ネットワークエラー。もう一度お試しください。" },
+            ko: { titleSignup:"계정 만들기", titleLogin:"환영합니다", subtitleSignup:"시작하려면 가입하세요", subtitleLogin:"계속하려면 로그인하세요", username:"사용자 이름", password:"비밀번호", language:"언어", signup:"가입하기", login:"로그인", usernamePlaceholder:"사용자 이름을 입력하세요", passwordPlaceholder:"비밀번호를 입력하세요", errorUsername:"사용자 이름을 입력해주세요", errorPassword:"비밀번호는 최소 6자 이상이어야 합니다", successSignup:"계정이 성공적으로 생성되었습니다!", successLogin:"로그인 성공!", usernameTaken:"이미 존재하는 사용자 이름입니다", invalidCredentials:"사용자 이름 또는 비밀번호가 잘못되었습니다", or:"또는", toggleToLogin:"이미 계정이 있으신가요? 로그인", toggleToSignup:"계정이 없으신가요? 가입하기", networkError:"네트워크 오류. 다시 시도해주세요." },
+            ar: { titleSignup:"إنشاء حساب", titleLogin:"مرحباً بعودتك", subtitleSignup:"سجل للبدء", subtitleLogin:"سجل الدخول للمتابعة", username:"اسم المستخدم", password:"كلمة المرور", language:"اللغة", signup:"التسجيل", login:"تسجيل الدخول", usernamePlaceholder:"أدخل اسم المستخدم", passwordPlaceholder:"أدخل كلمة المرور", errorUsername:"الرجاء إدخال اسم المستخدم", errorPassword:"يجب أن تكون كلمة المرور 6 أحرف على الأقل", successSignup:"تم إنشاء الحساب بنجاح!", successLogin:"تم تسجيل الدخول بنجاح!", usernameTaken:"اسم المستخدم موجود بالفعل", invalidCredentials:"اسم المستخدم أو كلمة المرور غير صحيحة", or:"أو", toggleToLogin:"لديك حساب بالفعل؟ سجل الدخول", toggleToSignup:"ليس لديك حساب؟ سجل", networkError:"خطأ في الشبكة. يرجى المحاولة مرة أخرى." },
+            hi: { titleSignup:"खाता बनाएं", titleLogin:"वापसी पर स्वागत", subtitleSignup:"शुरू करने के लिए साइन अप करें", subtitleLogin:"जारी रखने के लिए लॉगिन करें", username:"उपयोगकर्ता नाम", password:"पासवर्ड", language:"भाषा", signup:"साइन अप", login:"लॉग इन", usernamePlaceholder:"अपना उपयोगकर्ता नाम दर्ज करें", passwordPlaceholder:"अपना पासवर्ड दर्ज करें", errorUsername:"कृपया उपयोगकर्ता नाम दर्ज करें", errorPassword:"पासवर्ड कम से कम 6 अक्षर का होना चाहिए", successSignup:"खाता सफलतापूर्वक बनाया गया!", successLogin:"लॉगिन सफल!", usernameTaken:"उपयोगकर्ता नाम पहले से मौजूद है", invalidCredentials:"उपयोगकर्ता नाम या पासवर्ड गलत", or:"या", toggleToLogin:"पहले से खाता है? लॉग इन करें", toggleToSignup:"खाता नहीं है? साइन अप करें", networkError:"नेटवर्क त्रुटि। कृपया पुनः प्रयास करें।" }
+        };
+
+        function updateLanguage(lang) {
+            const x = t[lang], isSignup = currentMode === 'signup';
+            document.getElementById('title').textContent = isSignup ? x.titleSignup : x.titleLogin;
+            document.getElementById('subtitle').textContent = isSignup ? x.subtitleSignup : x.subtitleLogin;
+            document.getElementById('labelUsername').textContent = x.username;
+            document.getElementById('labelPassword').textContent = x.password;
+            document.getElementById('labelLanguage').textContent = x.language;
+            document.getElementById('btnText').textContent = isSignup ? x.signup : x.login;
+            document.getElementById('username').placeholder = x.usernamePlaceholder;
+            document.getElementById('password').placeholder = x.passwordPlaceholder;
+            document.getElementById('dividerText').textContent = x.or;
+            document.getElementById('toggleText').textContent = isSignup ? x.toggleToLogin : x.toggleToSignup;
+        }
+
+        function toggleMode() {
+            currentMode = currentMode === 'signup' ? 'login' : 'signup';
+            document.getElementById('languageGroup').style.display = currentMode === 'signup' ? 'block' : 'none';
+            updateLanguage(document.getElementById('language').value);
+            document.querySelectorAll('.error').forEach(e => e.style.display = 'none');
+            document.getElementById('successMessage').style.display = 'none';
+        }
+
+        document.getElementById('language').addEventListener('change', function() {
+            updateLanguage(this.value);
+            localStorage.setItem('preferredLanguage', this.value);
+        });
+
+        // SHA-256 hash function for password hashing
+        async function sha256(message) {
+            const msgBuffer = new TextEncoder().encode(message);
+            const hashBuffer = await crypto.subtle.digest('SHA-256', msgBuffer);
+            const hashArray = Array.from(new Uint8Array(hashBuffer));
+            return hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
+        }
+
+        document.getElementById('authForm').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            const username = document.getElementById('username').value.trim().toLowerCase();
+            const password = document.getElementById('password').value;
+            const language = document.getElementById('language').value;
+            const lang = t[language];
+
+            document.querySelectorAll('.error').forEach(e => e.style.display = 'none');
+            document.getElementById('successMessage').style.display = 'none';
+
+            if (!username) {
+                document.getElementById('usernameError').textContent = lang.errorUsername;
+                document.getElementById('usernameError').style.display = 'block';
+                return;
+            }
+            if (password.length < 6) {
+                document.getElementById('passwordError').textContent = lang.errorPassword;
+                document.getElementById('passwordError').style.display = 'block';
+                return;
+            }
+
+            const btnText = document.getElementById('btnText');
+            const originalText = btnText.textContent;
+            btnText.innerHTML = '<span class="loading"></span>';
+
+            try {
+                if (currentMode === 'signup') {
+                    // SIGNUP FLOW
+                    // Check if username exists
+                    const { data: existingUser, error: checkError } = await supabase
+                        .from('users')
+                        .select('username')
+                        .eq('username', username)
+                        .single();
+
+                    if (checkError && checkError.code !== 'PGRST116') {
+                        throw new Error(lang.networkError);
+                    }
+
+                    if (existingUser) {
+                        throw new Error(lang.usernameTaken);
+                    }
+
+                    // Hash password
+                    const passwordHash = await sha256(password);
+                    const userId = crypto.randomUUID();
+
+                    // Insert new user
+                    const { data: newUser, error: insertError } = await supabase
+                        .from('users')
+                        .insert([
+                            {
+                                id: userId,
+                                username: username,
+                                password_hash: passwordHash,
+                                language: language,
+                                created_at: new Date().toISOString()
+                            }
+                        ])
+                        .select()
+                        .single();
+
+                    if (insertError) {
+                        throw new Error(lang.networkError);
+                    }
+
+                    const user = {
+                        id: userId,
+                        username: username,
+                        language: language
+                    };
+
+                    document.getElementById('successMessage').textContent = lang.successSignup;
+                    document.getElementById('successMessage').style.display = 'block';
+                    localStorage.setItem('currentUser', JSON.stringify(user));
+                    localStorage.setItem('isLoggedIn', 'true');
+
+                    setTimeout(() => {
+                        window.location.href = `appinventor://auth?username=${encodeURIComponent(user.username)}&language=${encodeURIComponent(user.language)}&mode=${currentMode}`;
+                        sessionStorage.setItem('authComplete', 'true');
+                        sessionStorage.setItem('authUsername', user.username);
+                        sessionStorage.setItem('authLanguage', user.language);
+                        sessionStorage.setItem('authMode', currentMode);
+                    }, 1500);
+
+                } else {
+                    // LOGIN FLOW
+                    const { data: userData, error: fetchError } = await supabase
+                        .from('users')
+                        .select('*')
+                        .eq('username', username)
+                        .single();
+
+                    if (fetchError || !userData) {
+                        throw new Error(lang.invalidCredentials);
+                    }
+
+                    const passwordHash = await sha256(password);
+                    if (passwordHash !== userData.password_hash) {
+                        throw new Error(lang.invalidCredentials);
+                    }
+
+                    // Update last login
+                    await supabase
+                        .from('users')
+                        .update({ last_login: new Date().toISOString() })
+                        .eq('username', username);
+
+                    const user = {
+                        id: userData.id,
+                        username: userData.username,
+                        language: userData.language
+                    };
+
+                    document.getElementById('successMessage').textContent = lang.successLogin;
+                    document.getElementById('successMessage').style.display = 'block';
+                    localStorage.setItem('currentUser', JSON.stringify(user));
+                    localStorage.setItem('isLoggedIn', 'true');
+
+                    setTimeout(() => {
+                        window.location.href = `appinventor://auth?username=${encodeURIComponent(user.username)}&language=${encodeURIComponent(user.language)}&mode=${currentMode}`;
+                        sessionStorage.setItem('authComplete', 'true');
+                        sessionStorage.setItem('authUsername', user.username);
+                        sessionStorage.setItem('authLanguage', user.language);
+                        sessionStorage.setItem('authMode', currentMode);
+                    }, 1500);
+                }
+            } catch (error) {
+                document.getElementById('usernameError').textContent = error.message;
+                document.getElementById('usernameError').style.display = 'block';
+            } finally {
+                btnText.textContent = originalText;
+            }
+        });
+
+        const savedLang = localStorage.getItem('preferredLanguage');
+        if (savedLang) {
+            document.getElementById('language').value = savedLang;
+            updateLanguage(savedLang);
+        }
+    </script>
+</body>
+</html>
